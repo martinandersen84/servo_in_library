@@ -1,0 +1,16 @@
+# CCS C compiler build artifacts
+*.o
+*.err
+*.lst
+*.sym
+*.esym
+*.xsym
+*.cof
+*.hex
+*.tre
+*.sta
+*.rom
+*.cod
+*.h#
+*.ccspjt
+*.pjt
