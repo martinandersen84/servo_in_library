@@ -2,7 +2,7 @@
 ////                               servo_in.h                                ////
 ////                                                                          ////
 //// Servo signal RECEIVER for the CCS C compiler (PIC10F3xx, PIC12F1,        ////
-//// PIC16F1 and any PIC with an INT pin and Timer0).                         ////
+//// PIC16F1, PIC18 and any PIC with an INT pin and Timer0).                  ////
 ////                                                                          ////
 //// It measures the HIGH time of a standard servo signal (0.5 - 2.5 ms every ////
 //// 20 ms) and returns it in MICROSECONDS. It also tells whether the signal  ////
@@ -40,7 +40,16 @@
 
 #ifndef SERVO_IN_TIMEOUT_MS
  #define SERVO_IN_TIMEOUT_MS  100     // ms without pulses before the signal is
-#endif                                // considered lost (20..2000)
+#endif                                // considered lost (30..2000)
+
+#if SERVO_IN_VALID < 1 || SERVO_IN_VALID > 255
+ #error "servo_in: SERVO_IN_VALID must be 1 to 255"
+#endif
+
+/* Under 30 ms the normal gap between two pulses would count as a lost signal. */
+#if SERVO_IN_TIMEOUT_MS < 30 || SERVO_IN_TIMEOUT_MS > 2000
+ #error "servo_in: SERVO_IN_TIMEOUT_MS must be 30 to 2000"
+#endif
 
 /* ---------------------------------------------------------------------------
  * Timer0 has two speeds:
@@ -69,6 +78,10 @@
  #error "servo_in: the clock must be 4, 8, 16 or 32 MHz"
 #endif
 
+/* Timer0 is used in 8 bits. PIC18 and the PIC16F1 with the new Timer0 (for
+ * example PIC16F152xx) start in 16 bits. T0_8_BIT is 0 on all the others. */
+#define SERVO_IN_T0_MODE      (T0_INTERNAL | T0_8_BIT)
+
 /* The count starts about 12 instruction cycles after the rising edge is
  * detected: Timer0 starts from this value to compensate for it (us). */
 #define SERVO_IN_OFFSET       (48000000 / getenv("CLOCK"))
@@ -95,8 +108,9 @@ int1  servo_in_new;                   // TRUE if servo_in_width was not read yet
 void ServoInInit(void);
 
 /* TRUE while the signal is being received. FALSE until SERVO_IN_VALID valid
- * pulses arrive in a row, and after SERVO_IN_TIMEOUT_MS without pulses or the
- * equivalent number of invalid pulses in a row (6 with the default 100 ms). */
+ * pulses arrive in a row, and after SERVO_IN_TIMEOUT_MS without pulses. It is
+ * also lost after several invalid pulses in a row: with the default 100 ms and
+ * a 50 Hz signal, 3 of them (4 at 32 MHz). */
 int1 ServoInPresent(void);
 
 /* TRUE if there is a new pulse that has not been read with ServoInGet(). */

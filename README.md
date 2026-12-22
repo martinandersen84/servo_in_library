@@ -9,8 +9,8 @@ It is small enough for a **PIC10F322** (512 words of flash). To *generate* servo
 signals, see [servo_library](https://github.com/martinandersen84/servo_library).
 
 - **Author:** Martin Andersen / [ideaalab](http://www.ideaalab.com)
-- **Compiler:** [CCS C](https://www.ccsinfo.com/) (PCM)
-- **Version:** 0.1 — tested in simulation only, see [Status](#status)
+- **Compiler:** [CCS C](https://www.ccsinfo.com/) (PCM and PCH)
+- **Version:** 0.2 — tested in simulation only, see [Status](#status)
 
 ## How it works
 
@@ -21,7 +21,8 @@ signals, see [servo_library](https://github.com/martinandersen84/servo_library).
   same pulse always gives the same reading.
 - Pulses outside 300–2700 µs are ignored.
 - The signal is accepted after 3 valid pulses in a row and considered lost after
-  about 100 ms without pulses, or 6 invalid pulses in a row.
+  about 100 ms without pulses, or 3 invalid pulses in a row at 50 Hz (4 at
+  32 MHz).
 
 ## Peripheral usage
 
@@ -41,7 +42,7 @@ Define any of these **before** `#include "servo_in.c"`:
 | `SERVO_IN_MIN_US` | `300` | Shorter pulses are ignored (µs) |
 | `SERVO_IN_MAX_US` | `2700` | Longer pulses are ignored (µs) |
 | `SERVO_IN_VALID` | `3` | Valid pulses in a row needed to accept the signal |
-| `SERVO_IN_TIMEOUT_MS` | `100` | Time without pulses before the signal is lost (20–2000 ms, in steps of 16 ms; 8 ms at 32 MHz) |
+| `SERVO_IN_TIMEOUT_MS` | `100` | Time without pulses before the signal is lost (30–2000 ms, in steps of 16 ms; 8 ms at 32 MHz) |
 
 ## API
 
@@ -105,9 +106,22 @@ the temperature) adds to this, so leave some margin at both ends of the travel.
 
 ## Status
 
-**v0.1.** Compiles without warnings for PIC10F322 (4, 8 and 16 MHz), PIC12F1840
-and PIC16F1829 (32 MHz). The behaviour was tested in simulation on the
-PIC10F322; it has **not been tested on real hardware yet**.
+**v0.2.** Tested in simulation only; it has **not been tested on real hardware
+yet**:
+
+- PIC10F322 (4, 8 and 16 MHz), PIC12F1840 (4 to 32 MHz), PIC16F1829 and
+  PIC16F15244 (32 MHz): accuracy, signal loss and invalid pulses.
+- PIC16F18855 and PIC18F24K50 (32 MHz): a few widths, in the MPLAB X simulator.
+
+It also compiles without warnings for PIC16F887 and PIC18F26K42.
+
+### Changes in 0.2
+
+- PIC18 and the PIC16F1 with the new Timer0 (PIC16F152xx, PIC16F188xx) never
+  received the signal: Timer0 was left in 16 bits.
+- `SERVO_IN_TIMEOUT_MS` must be 30 or more. With 20 the signal was always lost.
+- Values out of range in `SERVO_IN_VALID` and `SERVO_IN_TIMEOUT_MS` give a
+  compiler error.
 
 ## License
 

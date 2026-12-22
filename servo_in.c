@@ -19,6 +19,9 @@
 
 #include "servo_in.h"
 
+/* ext_int_edge() is always called with the interrupt number: without it, CCS
+ * 5.118 writes the rising edge to the wrong register on PIC18. */
+
 /* The edge goes first, so that a Timer0 overflow does not delay its reading. */
 #priority EXT, TIMER0
 
@@ -30,8 +33,8 @@ void ServoInInit(void)
    servo_in_falling = FALSE;
    servo_in_new     = FALSE;
 
-   setup_timer_0(T0_INTERNAL | SERVO_IN_T0_SLOW);
-   ext_int_edge(L_TO_H);
+   setup_timer_0(SERVO_IN_T0_MODE | SERVO_IN_T0_SLOW);
+   ext_int_edge(0, L_TO_H);
    clear_interrupt(INT_EXT);
    enable_interrupts(INT_TIMER0);
    enable_interrupts(INT_EXT);
@@ -83,8 +86,9 @@ void servo_in_timer_isr(void)
 }
 
 /* Edge on the INT pin: the rising edge starts the count, the falling edge
- * reads it. If an edge is missed, the next measurement is out of range, it is
- * discarded and the reception synchronizes again by itself. */
+ * reads it. If an edge is missed (glitches of a few us), the reception
+ * synchronizes again by itself with the next pulse, whose measurement is wrong
+ * and nearly always out of range. */
 #INT_EXT
 void servo_in_edge_isr(void)
 {
@@ -95,11 +99,11 @@ void servo_in_edge_isr(void)
 
    if(!servo_in_falling)
    {
-      setup_timer_0(T0_INTERNAL | SERVO_IN_T0_FAST);
+      setup_timer_0(SERVO_IN_T0_MODE | SERVO_IN_T0_FAST);
       set_timer0(SERVO_IN_OFFSET);
       clear_interrupt(INT_TIMER0);
       servo_in_high = 0;
-      ext_int_edge(H_TO_L);
+      ext_int_edge(0, H_TO_L);
       servo_in_falling = TRUE;
       return;
    }
@@ -109,10 +113,10 @@ void servo_in_edge_isr(void)
       servo_in_high++;
    us = make16(servo_in_high, low);
 
-   setup_timer_0(T0_INTERNAL | SERVO_IN_T0_SLOW);
+   setup_timer_0(SERVO_IN_T0_MODE | SERVO_IN_T0_SLOW);
    set_timer0(0);
    clear_interrupt(INT_TIMER0);
-   ext_int_edge(L_TO_H);
+   ext_int_edge(0, L_TO_H);
    servo_in_falling = FALSE;
 
    if(us >= SERVO_IN_MIN_US && us <= SERVO_IN_MAX_US)
